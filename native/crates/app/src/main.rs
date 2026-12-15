@@ -1018,7 +1018,7 @@ fn apply_shell_env(_force_disable: bool, _user_data: &Path) -> Option<String> {
 /// the strict allowlist in `scan_builtin_extensions`. No downloaded dev system extensions ship by default.
 pub(crate) fn scan_system_extensions(app_root: &Path) -> anyhow::Result<Vec<ScannedExtension>> {
     let extensions_dir = std::env::var_os("VSCODE_GPUI_EXTENSIONS").map(PathBuf::from).unwrap_or_else(|| app_root.join("extensions"));
-    let mut extensions = scan_builtin_extensions(&extensions_dir)?;
+    let extensions = scan_builtin_extensions(&extensions_dir)?;
     Ok(extensions)
 }
 

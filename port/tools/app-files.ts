@@ -272,7 +272,8 @@ export function displayVersion(product: { version: string; release: number }) {
 // dependent meets another copy of its name first, then into the dependent's own node_modules. Returns name -> path.
 export function copyHoisted(source: string, names: string[], root: string, filter: (source: string) => boolean = () => true) {
 	const placed = new Map<string, string>();
-	const place = (name: string, from: string, dependent: string) => {
+	const queue: [string, string, string][] = [];
+	const place = (name: string, from: string, dependent: string, shallow = false) => {
 		const found = resolvePackage(name, from);
 		if (!found) {
 			return undefined;
@@ -297,17 +298,25 @@ export function copyHoisted(source: string, names: string[], root: string, filte
 		// pnpm links a package's peers beside it as well.
 		for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
 			if (!inertPackages.includes(dependency)) {
-				place(dependency, found, target);
+				if (shallow) {
+					queue.push([dependency, found, target]);
+				} else {
+					place(dependency, found, target);
+				}
 			}
 		}
 		return target;
 	};
 	const copied = new Map<string, string>();
+	// Root names keep their root version: place them all before any dependency can claim the root slot.
 	for (const name of names) {
-		const path = place(name, source, root);
+		const path = place(name, source, root, true);
 		if (path) {
 			copied.set(name, path);
 		}
+	}
+	for (let next = queue.shift(); next; next = queue.shift()) {
+		place(...next);
 	}
 	return copied;
 }

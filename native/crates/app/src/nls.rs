@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{LazyLock, OnceLock};
 
-use config::json::{self, ParseOptions, Segment};
+use config::json::Segment;
 use config::json_edit::{FormattingOptions, apply_edits, set_property};
 use exthost::language_packs::Nls;
 use serde_json::Value;

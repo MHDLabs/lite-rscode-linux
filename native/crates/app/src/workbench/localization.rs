@@ -28,7 +28,7 @@ pub struct LanguageItem {
 impl Workbench {
     pub(super) fn register_localization_commands(&mut self) {
         self.commands.register("workbench.action.configureLocale", |workbench, _, _, _| {
-            workbench.notify(Notification::new(Severity::Info, "Lite RSCode's user interface is English only.".into()));
+            workbench.notify(Notification::new(Severity::Info, "Lite RSCode's user interface is English only."));
             Outcome::done()
         });
         self.commands.register("workbench.action.clearLocalePreference", |workbench, _, window, cx| {
