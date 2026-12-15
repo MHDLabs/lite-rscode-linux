@@ -1,4 +1,7 @@
-# Webviews
+# Browser and webviews
+
+Lite RSCode preserves the in-editor browser capability. The upstream `simple-browser` built-in extension ships by default (it is in `exthost/src/scan.rs::ALLOWED_BUILTINS`), so Simple Browser can open HTTP/HTTPS pages inside the editor, and extension webviews, webview views, custom editors and previews keep working through the native web view: WebKitGTK on Linux. Browser/webview files, preload assets, commands and the `webviewContentExternalBaseUrlTemplate` product setting are kept deliberately; slimming the default extension set must not remove them. The Arch package depends on `webkit2gtk-4.1` for this.
+
 
 A webview is a native web view of the OS that shows an extension's HTML inside the app window. This file covers the native view per OS, how it sits over GPUI's content, the message path between the page, the workbench and the extension host, resource loading with its security boundary, and lifetime. It goes one level under [ARCHITECTURE.md](../ARCHITECTURE.md), "Terminal, webviews, updates". The code is `app/src/webview.rs`, the three platform files of `app/src/webview/`, and the workbench files that own webviews. Upstream is `src/vs/workbench/contrib/webview` and `src/vs/workbench/api/browser/mainThreadWebviews.ts`.
 
