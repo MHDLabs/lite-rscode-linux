@@ -124,7 +124,6 @@ clipboard.
 ## Images, drawing, and animation
 
 - `animation` demonstrates GPUI animations and animated SVG transforms.
-- `gif_viewer` shows GIF rendering.
 - `gradient` demonstrates linear gradients and color spaces.
 - `image` shows local and remote image loading, image sizing, and asset setup.
 - `image_gallery` demonstrates image caching and loading remote images.

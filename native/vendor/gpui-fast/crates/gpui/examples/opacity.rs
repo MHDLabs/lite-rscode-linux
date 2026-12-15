@@ -154,7 +154,6 @@ impl Render for HelloWorld {
                                             .hover(|style| style.opacity(0.5))
                                     })),
                             )
-                            .child(img("image/black-cat-typing.gif").size_12()),
                     ),
             )
     }

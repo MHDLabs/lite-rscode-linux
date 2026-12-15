@@ -2,7 +2,7 @@
 # vendored crates inherit from. Members are the vendored crates; every other gpui-fast crate stays the git dependency.
 [workspace]
 resolver = "2"
-members = ["crates/gpui", "crates/gpui_platform_apple", "crates/gpui_platform_linux", "crates/gpui_platform_windows"]
+members = ["crates/gpui", "crates/gpui_platform_apple", "crates/gpui_platform_linux", "crates/gpui_platform_windows", "crates/gpui_renderer_wgpu"]
 
 [workspace.package]
 version = "0.3.0"
@@ -40,7 +40,7 @@ gpui_platform = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa
 gpui_shared_string = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e" }
 gpui_util = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e" }
 gpui_platform_web = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e", default-features = false }
-gpui_renderer_wgpu = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e" }
+gpui_renderer_wgpu = { path = "crates/gpui_renderer_wgpu" }
 gpui_renderer_d3d11 = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e" }
 gpui_platform_windows = { path = "crates/gpui_platform_windows" }
 http_client = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e", package = "gpui_http_client" }
@@ -321,7 +321,7 @@ wasm-bindgen = "0.2.120"
 wasm-bindgen-futures = "0.4"
 web-time = "1.1.0"
 webpki-roots = "1.0.8"
-# 30.0.1 lacks the Vulkan surface-drop fix (wgpu#10230) and WebGL resize fix (wgpu#10348).
+# Pinned with gpui-fast; Lite RSCode enables only its GLES backend on Linux.
 wgpu = { version = "31.0.1", default-features = false }
 which = "8"
 windows-core = "0.62"
