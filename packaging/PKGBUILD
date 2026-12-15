@@ -1,0 +1,45 @@
+# Maintainer: MHDLabs
+# Lite RSCode: a lightweight, privacy-respecting, VS Code-like editor for Arch Linux x86_64.
+# OpenGL/OpenGL ES rendering only (no Vulkan), English-only UI, no application telemetry,
+# extensions from Open VSX. Updates are Arch packages installed with pacman; there is no self-updater.
+pkgname=lite-rscode
+pkgver=1.150.0.1
+pkgrel=1
+pkgdesc='Lightweight VS Code-like editor for Arch Linux (OpenGL/GLES, English UI, no telemetry)'
+arch=('x86_64')
+url='https://github.com/MHDLabs/lite-rscode-linux'
+license=('Apache-2.0' 'MIT')
+# Runtime libraries are dlopen'ed by the Wayland/X11/EGL stack as well as linked, so they are
+# listed explicitly. There is deliberately no vulkan-icd-loader / vulkan-driver dependency:
+# the renderer forces wgpu's GL backend (EGL/OpenGL ES, e.g. Mesa).
+depends=('glibc' 'gcc-libs' 'mesa' 'libglvnd' 'wayland' 'libxkbcommon' 'libxkbcommon-x11'
+         'libx11' 'libxcb' 'fontconfig' 'freetype2' 'gtk3' 'webkit2gtk-4.1' 'openssl'
+         'sqlite' 'zstd' 'curl' 'krb5' 'libxkbfile')
+optdepends=('git: Git extension' 'gnome-keyring: Secret Service secrets'
+            'xdg-utils: open links and files')
+makedepends=('git' 'rust' 'bun' 'nodejs' 'zig' 'cmake' 'python' 'jq' 'file' 'binutils' 'pkgconf' 'clang' 'gtk3' 'webkit2gtk-4.1' 'openssl' 'sqlite' 'fontconfig' 'freetype2' 'wayland' 'libx11' 'libxcb' 'libxkbcommon-x11' 'zstd' 'krb5' 'libxkbfile' 'patch')
+options=('!debug' '!lto')
+source=("$pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname"
+  # The extension host is built from the pinned VS Code tree; it is never edited in place.
+  if [[ ! -d upstream ]]; then
+    git clone --branch 1.150.0 --depth 1 https://github.com/microsoft/vscode upstream
+  fi
+  (cd upstream && npx -y pnpm@12.16.0 install --frozen-lockfile && npx -y pnpm@12.16.0 run compile)
+}
+
+build() {
+  cd "$pkgname"
+  # Generic x86_64 only: no target-cpu=native, no AVX/AVX2 requirement.
+  export RUSTFLAGS='-C target-cpu=x86-64'
+  bun port/tools/build-exthost
+  (cd native && cargo build --release --locked -p app)
+}
+
+package() {
+  cd "$pkgname"
+  OUT="$pkgdir" bun port/tools/package-arch
+}

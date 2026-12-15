@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Lite RSCode
+Comment=Lightweight VS Code-like editor for Arch Linux
+GenericName=Text Editor
+Exec=lite-rscode %F
+Icon=lite-rscode
+Type=Application
+StartupNotify=false
+StartupWMClass=com.mhdlabs.lite-rscode
+Categories=TextEditor;Development;IDE;
+MimeType=application/x-lite-rscode-workspace;x-scheme-handler/lite-rscode;
+Actions=new-empty-window;
+Keywords=editor;code;development;
+
+[Desktop Action new-empty-window]
+Name=New Empty Window
+Exec=lite-rscode --new-window %F
+Icon=lite-rscode
