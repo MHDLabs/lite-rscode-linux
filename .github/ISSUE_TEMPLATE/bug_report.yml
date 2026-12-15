@@ -1,11 +1,7 @@
 name: Bug Report
-description: Create a report to help us improve
+description: Report a Lite RSCode bug on Arch Linux
 labels: ["bug", "needs-triage"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Please fill out the sections below to help everyone identify and fix the bug.
   - type: textarea
     id: description
     attributes:
@@ -27,52 +23,31 @@ body:
     id: expected
     attributes:
       label: What was the expected result?
-      placeholder: What VS Code 1.150.0 does here
   - type: textarea
     id: screenshots
     attributes:
-      label: Put here any screenshots or videos (optional)
-  - type: dropdown
+      label: Screenshots or videos (optional)
+  - type: input
     id: app_version
     attributes:
-      label: Application version
-      description: Pick the release shown in Help > About.
-      options:
-        # release-options:start
-        - "1.150.0.1 - latest"
-        - "1.148.0.4-insider"
-        - "1.148.0.4"
-        # release-options:end
-        - Other / not listed
+      label: Lite RSCode version
+      description: The version shown in Help > About, or the package version from `pacman -Q lite-rscode`.
+      placeholder: 1.150.0-1
     validations:
       required: true
-  - type: input
-    id: other_app_version
-    attributes:
-      label: Other application version (optional)
-      description: Complete this only when you selected "Other / not listed".
-      placeholder: 1.148.0-insider
   - type: dropdown
-    id: platform
+    id: session
     attributes:
-      label: Platform
-      description: Pick every platform this affects.
-      multiple: true
+      label: Session
       options:
-        - macOS
-        - Windows
-        - Linux
+        - Wayland
+        - X11
+        - Not sure
     validations:
       required: true
   - type: input
-    id: os_version
+    id: graphics
     attributes:
-      label: Operating system (name + version)
-      description: Include platform and version.
-      placeholder: macOS 26.5.1, Windows 11 24H2, Ubuntu 24.04
-    validations:
-      required: true
-  - type: markdown
-    attributes:
-      value: |
-        Thanks for reporting this issue! We will get back to you as soon as possible.
+      label: Graphics hardware and driver (optional)
+      description: GPU model and Mesa/driver version, especially for rendering issues. Do not paste secrets or tokens.
+      placeholder: NVIDIA GTS 250, Mesa x.y

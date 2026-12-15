@@ -1,5 +1,5 @@
 //! platform/product: product.json of the VS Code tree with the port's overlay (port/product.json) over it, or the app
-//! bundle's product.json (package-app merged the overlay into it), read once at startup, with package.json's version
+//! bundle's product.json (package-arch merged the overlay into it), read once at startup, with package.json's version
 //! when product.json has none (product.ts). Before `load` (tests, early startup) the overlay alone answers.
 
 use std::path::Path;
@@ -7,8 +7,8 @@ use std::sync::{LazyLock, OnceLock};
 
 use serde_json::Value;
 
-/// Where a packaged app keeps its files: RSCode.app/Contents/Resources/app (package-app), or
-/// resources/app beside the binary in the Linux and Windows folders (package-linux, package-windows), as VS Code's builds.
+/// Where a packaged app keeps its files: resources/app beside the binary
+/// (usr/lib/lite-rscode/resources/app in the Arch package, port/tools/package-arch).
 #[cfg(target_os = "macos")]
 pub const BUNDLED_APP: &str = "Contents/Resources/app";
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -27,6 +27,13 @@ static OVERLAY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_
 pub fn load(root: &Path, bundled: bool) {
     let read = |name: &str| std::fs::read(root.join(name)).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
     let mut product = read("product.json").unwrap_or_else(|| Value::Object(Default::default()));
+    // Lite RSCode ships no Copilot/chat agent, tunnels, voice, remote server or Microsoft auth trust:
+    // upstream's product keys for them never reach the running product (same list as app-files.ts).
+    if let Some(object) = product.as_object_mut() {
+        for key in ["agentsTelemetryAppName", "builtInExtensionsEnabledWithAutoUpdates", "defaultChatAgent", "electronArtifactFeed", "enableTelemetry", "extensionsGallery", "nodejsArtifactFeed", "serverApplicationName", "serverDataFolderName", "serverGreeting", "serverLicense", "serverLicensePrompt", "serverLicenseUrl", "sessionsWindowAllowedExtensions", "sharedDataFolderName", "trustedExtensionAuthAccess", "tunnelApplicationName", "voiceWsUrl", "webviewContentExternalBaseUrlTemplate"] {
+            object.remove(key);
+        }
+    }
     for (key, value) in OVERLAY.as_object().expect("port/product.json is a JSON object").iter().filter(|_| !bundled) {
         product[key] = value.clone();
     }
@@ -48,7 +55,7 @@ pub fn get(key: &str) -> &'static Value {
     &PRODUCT.get().unwrap_or(&OVERLAY)[key]
 }
 
-/// The windows' X11 WM_CLASS and Wayland app id, which the .desktop file's `StartupWMClass` names (package-linux).
+/// The windows' X11 WM_CLASS and Wayland app id, which the .desktop file's `StartupWMClass` names.
 pub fn linux_desktop_name() -> Option<String> {
     get("linuxDesktopName").as_str().map(Into::into)
 }
@@ -119,10 +126,10 @@ mod tests {
     #[test]
     fn reads_the_checkout_product() {
         super::load(std::path::Path::new(env!("VSCODE_SRC")), false);
-        assert_eq!(super::name_long(), "RSCode");
-        assert_eq!(super::name_short(), "RSCode");
-        assert_eq!(super::get("urlProtocol"), "rscode");
-        assert_eq!(super::get("darwinBundleIdentifier"), "com.rokartur.rscode");
+        assert_eq!(super::name_long(), "Lite RSCode");
+        assert_eq!(super::name_short(), "Lite RSCode");
+        assert_eq!(super::get("urlProtocol"), "lite-rscode");
+        assert_eq!(super::get("darwinBundleIdentifier"), "com.mhdlabs.lite-rscode");
         assert!(super::get("version").as_str().is_some_and(|version| version.starts_with("1.150")));
     }
 

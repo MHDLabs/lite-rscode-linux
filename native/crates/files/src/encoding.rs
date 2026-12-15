@@ -368,7 +368,7 @@ pub fn configured(settings: &Settings, resource: &Overrides) -> String {
     value.as_ref().and_then(|value| value.as_str()).unwrap_or_default().to_string()
 }
 
-/// `getDefaultEncodingOverrides`: user settings, workspace files and each folder's `.vscode` (and `.rscode`) are always UTF-8.
+/// `getDefaultEncodingOverrides`: user settings, workspace files and each folder's `.vscode` (and `.lite-rscode`) are always UTF-8.
 fn is_utf8_override(settings: &Settings, path: Option<&Path>) -> bool {
     let Some(path) = path else { return false };
     let user_home = settings.user_home();

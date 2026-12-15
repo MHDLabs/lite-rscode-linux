@@ -275,7 +275,7 @@ fn main() -> anyhow::Result<()> {
     perf::mark("code/willLoadExtensions");
     let builtins = scan_system_extensions(&app_root)?;
     perf::mark("code/didScanExtensions");
-    // Artur: user extensions live in ~/.rscode/extensions, the default user data dir's extensions folder.
+    // User extensions live in ~/.lite-rscode/extensions, the default user data dir's extensions folder.
     let extensions_folder = flag_value("--extensions-dir").map_or_else(|| user_data.join("extensions"), PathBuf::from);
     configure_unc_access(&user_data, &extensions_folder);
     // code/electron-main/main.ts `initServices` makes the extensions folder; the extensions watcher watches it.
@@ -971,24 +971,19 @@ fn apply_shell_env(_force_disable: bool, _user_data: &Path) -> Option<String> {
     None
 }
 
-/// The built-in extensions: `VSCODE_GPUI_EXTENSIONS` (a checkout's set) or `<app root>/extensions`, then the dev
-/// system extensions and, run from a checkout, the port's own (port/extensions, which a package copies into `extensions`).
+/// The built-in extensions: `VSCODE_GPUI_EXTENSIONS` (a checkout's set) or `<app root>/extensions`, filtered by
+/// the strict allowlist in `scan_builtin_extensions`. No downloaded dev system extensions ship by default.
 pub(crate) fn scan_system_extensions(app_root: &Path) -> anyhow::Result<Vec<ScannedExtension>> {
     let extensions_dir = std::env::var_os("VSCODE_GPUI_EXTENSIONS").map(PathBuf::from).unwrap_or_else(|| app_root.join("extensions"));
     let mut extensions = scan_builtin_extensions(&extensions_dir)?;
-    let lists = ["builtInExtensions", "portBuiltInExtensions"].map(|key| product::get(key).as_array().into_iter().flatten());
-    let names = lists.into_iter().flatten().filter_map(|extension| extension["name"].as_str());
-    extensions.extend(exthost::scan::scan_dev_system_extensions(app_root, names)?);
-    if !product::is_bundled(app_root) {
-        extensions.extend(scan_builtin_extensions(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../port/extensions")))?);
-    }
     Ok(extensions)
 }
 
 #[test]
-fn a_checkout_run_scans_the_port_extensions() {
+fn a_checkout_run_scans_only_allowlisted_builtins() {
     let ids: Vec<String> = scan_system_extensions(Path::new(env!("VSCODE_SRC"))).unwrap().into_iter().map(|extension| extension.id).collect();
-    assert!(ids.iter().any(|id| id == "rscode.apache") && ids.iter().any(|id| id == "rscode.dotenv-intellisense"), "{ids:?}");
+    assert!(ids.iter().any(|id| id == "vscode.git"), "{ids:?}");
+    assert!(!ids.iter().any(|id| id.contains("copilot") || id.contains("authentication") || id.contains("tunnel")), "{ids:?}");
 }
 
 /// `os.homedir()`: a Windows session started from Explorer has `USERPROFILE` but no `HOME`.
@@ -998,32 +993,9 @@ pub(crate) fn home_dir() -> Option<PathBuf> {
 
 fn default_user_data() -> anyhow::Result<PathBuf> {
     let home = home_dir().ok_or_else(|| anyhow::anyhow!("HOME or USERPROFILE is not set"))?;
-    // Artur: all user data lives in ~/.rscode, product.json `dataFolderName`.
-    let dir = home.join(".rscode");
-    move_legacy_user_data(&home.join(".vsrustium"), &dir)?;
+    // All user data lives in ~/.lite-rscode, product.json `dataFolderName`. Lite RSCode starts
+    // with its own folder; it does not move or reuse an RSCode/VSRustium installation's data.
+    let dir = home.join(".lite-rscode");
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
-}
-
-/// The data folder of VSRustium, the port's name before RSCode, becomes RSCode's on its first start.
-fn move_legacy_user_data(legacy: &Path, dir: &Path) -> anyhow::Result<()> {
-    if dir.exists() || !legacy.is_dir() {
-        return Ok(());
-    }
-    std::fs::rename(legacy, dir).with_context(|| format!("moving {} to {}", legacy.display(), dir.display()))
-}
-
-#[test]
-fn the_vsrustium_data_folder_moves_once_and_never_over_rscode_data() {
-    let home = std::env::temp_dir().join(format!("rscode-legacy-data-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&home);
-    let (legacy, dir) = (home.join(".vsrustium"), home.join(".rscode"));
-    std::fs::create_dir_all(legacy.join("User")).unwrap();
-    std::fs::write(legacy.join("User/settings.json"), "{}").unwrap();
-    move_legacy_user_data(&legacy, &dir).unwrap();
-    assert!(dir.join("User/settings.json").is_file() && !legacy.exists());
-    std::fs::create_dir_all(&legacy).unwrap();
-    move_legacy_user_data(&legacy, &dir).unwrap();
-    assert!(legacy.is_dir() && dir.join("User/settings.json").is_file());
-    std::fs::remove_dir_all(&home).unwrap();
 }

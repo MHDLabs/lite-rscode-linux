@@ -42,7 +42,7 @@ pub fn logo(look: &str, dark: bool) -> &'static [u8] {
     image(look, dark, false).expect("a run outside the bundle has a PNG for every look")
 }
 
-/// The desktop file's icon, as package-linux installs it.
+/// The desktop file's icon, as the Arch package installs it.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub fn logo(_look: &str, _dark: bool) -> &'static [u8] {
     include_bytes!("../../../../port/AppIcon.png")
