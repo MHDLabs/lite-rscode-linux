@@ -1313,7 +1313,12 @@ mod tests {
     #[test]
     fn colorize_fixtures_match_the_reference() {
         let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+        // The fixtures are upstream's reference and cover grammars of built-ins Lite RSCode does not ship
+        // (scan_builtin_extensions is the shipped allowlist), so scan every upstream extension folder
+        // directly, as workbench/themes/tests.rs scans theme-*. Test-only: nothing here ships.
+        let mut folders: Vec<PathBuf> = std::fs::read_dir(app_root.join("extensions")).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.join("package.json").is_file()).collect();
+        folders.sort();
+        let extensions: Vec<_> = folders.iter().map(|folder| exthost::scan::scan_extension(folder, true).unwrap()).collect();
         let languages = Languages::new(&extensions);
         let defaults = extensions.iter().find(|extension| extension.location.ends_with("theme-defaults")).unwrap();
         let themes: Vec<_> = THEMES

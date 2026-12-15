@@ -428,7 +428,6 @@ fn tooltip_content(state: &State, mode: &str) -> TooltipContent {
         State::Disabled(reason) => content(
             "Updates Disabled",
             Some(match reason {
-                DisablementReason::NotBuilt => ("Updates are not available for this build.", Some("info")),
                 DisablementReason::ManuallyDisabled => ("Updates are manually disabled. Change the \"update.mode\" setting to enable.", Some("warning")),
                 DisablementReason::MissingConfiguration => ("Updates are disabled because no update URL is configured.", Some("info")),
             }),

@@ -59,10 +59,8 @@ impl State {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DisablementReason {
-    /// Not running from an app bundle (a build folder), as upstream out of sources.
-    NotBuilt,
     ManuallyDisabled,
-    /// No `updateUrl`, `commit` or `date` in product.json.
+    /// No update URL is configured: the self-updater is disabled, updates are Arch packages via pacman.
     MissingConfiguration,
 }
 
@@ -80,26 +78,13 @@ pub struct Update {
     pub sha256hash: String,
 }
 
-/// The running build: product.json's `version` and `release` (0 on a build from before releases), and `commit` and
-/// `date`, which package-arch writes (the commit only marks a built app, as upstream's; builds of one commit with other
-/// versions are updates).
+/// The running build: product.json's `version` and `release` (0 on a build from before releases), and the
+/// `date` package-arch writes, as a timestamp. Only tests construct one: the self-updater is disabled.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Build {
     pub version: semver::Version,
     pub release: u64,
-    pub commit: String,
     pub timestamp: i64,
-}
-
-impl Build {
-    pub fn current() -> Option<Build> {
-        let version = semver::Version::parse(crate::product::get("version").as_str()?).ok()?;
-        let release = crate::product::get("release").as_u64().unwrap_or(0);
-        let commit = crate::product::get("commit").as_str()?.to_owned();
-        let date = crate::product::get("date").as_str()?;
-        let timestamp = chrono::DateTime::parse_from_rfc3339(date).ok()?.timestamp_millis();
-        Some(Build { version, release, commit, timestamp })
-    }
 }
 
 /// The feed of a release channel (port addition, `update.releaseChannel`) under product.json `updateUrl`, a GitHub
@@ -161,6 +146,7 @@ pub fn fetch_feed(url: &str) -> anyhow::Result<(u16, Vec<u8>)> {
 
 /// What a check needs: product.json `updateUrl`, the running build and its bundle.
 #[derive(Clone)]
+#[cfg_attr(not(test), expect(dead_code, reason = "the self-updater is disabled; only tests construct a Config"))]
 struct Config {
     update_url: String,
     build: Build,

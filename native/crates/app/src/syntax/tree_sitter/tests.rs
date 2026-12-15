@@ -370,7 +370,9 @@ fn colorize_tree_sitter_fixtures_match_the_reference() {
         let Ok(results) = std::fs::read_to_string(&results) else { continue };
         let expected: Vec<Value> = serde_json::from_str(&results).unwrap();
         let content = std::fs::read_to_string(fixture).unwrap();
-        let language = languages.language_of(fixture, content.split(['\r', '\n']).next().unwrap());
+        // test.ini's ini language comes from an upstream built-in Lite RSCode does not ship, so
+        // language_of gives plaintext; map it to ini directly to keep the fixture's coverage.
+        let language = if name == "test.ini" { "ini" } else { languages.language_of(fixture, content.split(['\r', '\n']).next().unwrap()) };
         let actual = capture_syntax_tokens(&settings, language, &content, &themes).unwrap();
         compared += usize::from(!expected.is_empty());
         for index in 0..expected.len().max(actual.len()) {

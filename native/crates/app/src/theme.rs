@@ -2112,8 +2112,12 @@ mod tests {
     // Each color the port resolves must equal the reference's; ids the port leaves unresolved are not painted by it.
     #[test]
     fn resolved_colors_match_the_reference_workbench_variables() {
-        let root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&root.join("extensions")).unwrap();
+        // Abyss, Kimbie Dark and the other reference themes live in theme-* extensions Lite RSCode does
+        // not ship (only theme-defaults is allowlisted), so scan each theme-* folder directly, as
+        // workbench/themes/tests.rs does. Test-only: nothing here ships.
+        let mut folders: Vec<_> = std::fs::read_dir(Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.file_name().is_some_and(|name| name.to_string_lossy().starts_with("theme-"))).collect();
+        folders.sort();
+        let extensions: Vec<_> = folders.iter().map(|folder| scan_extension(folder, true).unwrap()).collect();
         let themes = [
             ("dark", "Dark Modern"), ("light", "Light Modern"), ("hc", "Default High Contrast"), ("hclight", "Default High Contrast Light"),
             ("abyss", "Abyss"), ("kimbie", "Kimbie Dark"), ("monokai", "Monokai"), ("dimmed", "Monokai Dimmed"), ("quiet", "Quiet Light"),
@@ -2151,7 +2155,9 @@ mod tests {
                 loaded += 1;
             }
         }
-        assert_eq!(loaded, 19);
+        // Only theme-defaults ships (the allowlist), with its 10 themes; the other upstream themes are
+        // covered above by resolved_colors_match_the_reference_workbench_variables scanning theme-* directly.
+        assert_eq!(loaded, 10);
         assert_eq!(builtin_theme("Default High Contrast Light").kind, ThemeKind::HighContrastLight);
     }
 

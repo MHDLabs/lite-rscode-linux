@@ -6,7 +6,7 @@ use serde_json::json;
 use super::*;
 
 fn build() -> Build {
-    Build { version: semver::Version::parse("1.148.0").unwrap(), release: 0, commit: "aaaa".into(), timestamp: 1_000 }
+    Build { version: semver::Version::parse("1.148.0").unwrap(), release: 0, timestamp: 1_000 }
 }
 
 fn entry(version: &str, timestamp: i64) -> Vec<u8> {
@@ -30,7 +30,7 @@ fn each_channel_has_its_feed_under_the_releases_url() {
 
 #[test]
 fn a_higher_version_is_an_update_and_a_lower_one_never() {
-    let on = |version: &str, timestamp: i64| Build { version: semver::Version::parse(version).unwrap(), release: 0, commit: "aaaa".into(), timestamp };
+    let on = |version: &str, timestamp: i64| Build { version: semver::Version::parse(version).unwrap(), release: 0, timestamp };
     let offered = |feed: &[u8], build: &Build| parse_feed(FEED, 200, feed, build).unwrap().map(|update| update.product_version);
     // Only stable releases: the next stable.
     assert_eq!(offered(&release("bbbb", "1.148.0", 2_000), &on("1.147.0", 1_000)).as_deref(), Some("1.148.0"));
@@ -48,7 +48,7 @@ fn a_higher_version_is_an_update_and_a_lower_one_never() {
 
 #[test]
 fn the_vscode_version_then_the_release_then_the_timestamp_decide() {
-    let on = |version: &str, release: u64, timestamp: i64| Build { version: semver::Version::parse(version).unwrap(), release, commit: "aaaa".into(), timestamp };
+    let on = |version: &str, release: u64, timestamp: i64| Build { version: semver::Version::parse(version).unwrap(), release, timestamp };
     let offered = |release: Option<u64>, product_version: &str, timestamp: i64, build: &Build| {
         let mut feed = json!({ "version": "bbbb", "productVersion": product_version, "timestamp": timestamp, "url": "RSCode-darwin-arm64.zip", "sha256hash": "ab".repeat(32) });
         if let Some(release) = release {

@@ -560,7 +560,12 @@ mod tests {
     #[test]
     fn detects_languages_like_the_reference() {
         let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+        let mut extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+        // dockerfile, properties, python, shellscript, xml and raku come from upstream built-ins Lite
+        // RSCode does not ship, so scan those folders directly to keep the reference coverage. Test-only.
+        for name in ["docker", "ini", "python", "shellscript", "xml", "perl"] {
+            extensions.push(exthost::scan::scan_extension(&app_root.join("extensions").join(name), true).unwrap());
+        }
         let languages = Languages::new(&extensions);
         let cases = [
             ("/w/notes.txt", "plaintext"),
