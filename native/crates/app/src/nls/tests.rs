@@ -88,13 +88,6 @@ fn unescapes_typescript_literals() {
 }
 
 #[test]
-fn chinese_locales() {
-    assert_eq!(process_zh_locale("zh-hans-cn"), "zh-cn");
-    assert_eq!(process_zh_locale("zh-hant-tw"), "zh-tw");
-    assert_eq!(process_zh_locale("fr-fr"), "fr-fr");
-}
-
-#[test]
 fn argv_locale_is_written_and_cleared() {
     let file = std::env::temp_dir().join(format!("lite-rscode-argv-locale-{}/argv.json", std::process::id()));
     let _ = std::fs::remove_dir_all(file.parent().unwrap());

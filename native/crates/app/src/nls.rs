@@ -207,16 +207,6 @@ pub fn user_locale(_locale_flag: Option<&str>, _argv_file: &Path) -> String {
     "en".to_owned()
 }
 
-pub fn process_zh_locale(locale: &str) -> String {
-    if !locale.starts_with("zh") {
-        return locale.to_owned();
-    }
-    match locale.split('-').nth(1) {
-        Some("hans" | "cn" | "sg" | "my") => "zh-cn".into(),
-        _ => "zh-tw".into(),
-    }
-}
-
 /// localeService.ts `writeLocaleValue`: argv.json `locale` set, or removed for `None`.
 pub fn write_argv_locale(argv_file: &Path, locale: Option<&str>, options: impl FnOnce(&str) -> FormattingOptions) -> std::io::Result<()> {
     let content = std::fs::read_to_string(argv_file).unwrap_or_default();
