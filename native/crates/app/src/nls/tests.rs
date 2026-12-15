@@ -96,21 +96,14 @@ fn chinese_locales() {
 
 #[test]
 fn argv_locale_is_written_and_cleared() {
-    let file = std::env::temp_dir().join(format!("rscode-argv-locale-{}/argv.json", std::process::id()));
+    let file = std::env::temp_dir().join(format!("lite-rscode-argv-locale-{}/argv.json", std::process::id()));
     let _ = std::fs::remove_dir_all(file.parent().unwrap());
     let options = |_: &str| FormattingOptions { tab_size: 4, insert_spaces: false, eol: "\n".into() };
     write_argv_locale(&file, Some("fr"), options).unwrap();
-    assert_eq!(user_locale(None, &file), "fr");
-    assert_eq!(user_locale(Some("DE"), &file), "de", "--locale wins");
+    assert_eq!(user_locale(None, &file), "en", "English-only UI ignores argv.json locale");
+    assert_eq!(user_locale(Some("DE"), &file), "en", "English-only UI ignores --locale");
     write_argv_locale(&file, None, options).unwrap();
     assert!(!std::fs::read_to_string(&file).unwrap().contains("locale"));
     std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
 }
 
-/// Chromium's locale on Windows is a BCP 47 tag of the UI language (`en-US`, `pl-PL`).
-#[cfg(target_os = "windows")]
-#[test]
-fn the_windows_ui_language_is_the_os_locale() {
-    let locale = os_locale();
-    assert!(locale.len() >= 2 && locale.chars().all(|char| char.is_ascii_alphanumeric() || char == '-'), "{locale}");
-}

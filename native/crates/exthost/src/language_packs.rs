@@ -124,20 +124,10 @@ fn is_valid_localization(localization: &Value) -> bool {
         && (localization["localizedLanguageName"].is_null() || localization["localizedLanguageName"].is_string())
 }
 
-/// `resolveNLSConfiguration` for a product build: `en*` and `pseudo` stay English, else the installed pack of the
-/// locale or of its shorter prefix (`zh-cn` then `zh`) whose `vscode` translation file exists.
-pub fn resolve_nls(user_data: &Path, user_locale: &str) -> Nls {
-    if user_locale == "pseudo" || user_locale.starts_with("en") {
-        return Nls::english(user_locale);
-    }
-    let packs = read_language_packs(user_data);
-    let Some(language) = resolve_language(&packs, user_locale) else { return Nls::english(user_locale) };
-    let translations = packs[&language]["translations"].as_object().cloned().unwrap_or_default();
-    let main_exists = translations.get("vscode").and_then(Value::as_str).is_some_and(|path| Path::new(path).is_file());
-    if !main_exists {
-        return Nls::english(user_locale);
-    }
-    Nls { user_locale: user_locale.into(), language, translations }
+/// Lite RSCode's UI is English only: no installed language pack is ever resolved for the workbench,
+/// whatever locale was requested. Extension manifests still read their English `package.nls.json`.
+pub fn resolve_nls(_user_data: &Path, _user_locale: &str) -> Nls {
+    Nls::english("en")
 }
 
 /// `resolveLanguagePackLanguage`.

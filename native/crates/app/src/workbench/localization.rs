@@ -1,6 +1,5 @@
-//! Display language (contrib/localization/common/localizationsActions.ts, services/localization/electron-browser/
-//! localeService.ts, platform/languagePacks): Configure Display Language picks an installed or Open VSX language pack,
-//! writes argv.json `locale` and restarts; Clear Display Language Preference removes it.
+//! Display language: Lite RSCode's UI is English only, so Configure Display Language explains that instead of
+//! offering language packs. Clear Display Language Preference still removes a stale argv.json `locale`.
 
 use std::path::PathBuf;
 
@@ -28,8 +27,8 @@ pub struct LanguageItem {
 
 impl Workbench {
     pub(super) fn register_localization_commands(&mut self) {
-        self.commands.register("workbench.action.configureLocale", |workbench, _, window, cx| {
-            workbench.configure_display_language(window, cx);
+        self.commands.register("workbench.action.configureLocale", |workbench, _, _, _| {
+            workbench.notify(Notification::new(Severity::Info, "Lite RSCode's user interface is English only.".into()));
             Outcome::done()
         });
         self.commands.register("workbench.action.clearLocalePreference", |workbench, _, window, cx| {

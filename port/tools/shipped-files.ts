@@ -1,12 +1,12 @@
-// The files a RSCode build loads at runtime: the native binary, the extension host bundle and the built-in
+// The files a Lite RSCode build loads at runtime: the native binary, the extension host bundle and the built-in
 // extensions with every package they resolve, transitively. Shared by port/tools/telemetry-source-check and the
-// app packaging (port/tools/package-app), so the check covers exactly what ships.
+// app packaging (port/tools/package-arch), so the check covers exactly what ships.
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-// native/crates/exthost/src/scan.rs REMOVED_BUILTINS and TEST_BUILTINS, read from the source so they cannot drift.
+// native/crates/exthost/src/scan.rs ALLOWED_BUILTINS (the strict shipped-builtins allowlist), read from the source so they cannot drift.
 const scanSource = readFileSync(join(import.meta.dir, '../../native/crates/exthost/src/scan.rs'), 'utf8');
-const skippedBuiltins = [...scanSource.matchAll(/(?:REMOVED|TEST)_BUILTINS: \[&str; \d+\] = \[([^\]]*)\]/g)].flatMap(match => [...match[1].matchAll(/"([^"]+)"/g)].map(name => name[1]));
+export const allowedBuiltins = [...scanSource.match(/ALLOWED_BUILTINS: \[&str; \d+\] = \[([^\]]*)\]/)![1].matchAll(/"([^"]+)"/g)].map(name => name[1]);
 
 // Served as inert modules by the extension host (extHostInertModules.ts, port/patches/src-extHostInertModules.patch): never loaded.
 const inertSource = readFileSync(join(import.meta.dir, '../patches/src-extHostInertModules.patch'), 'utf8');
@@ -23,7 +23,7 @@ const skippedFolder = new Set(['test', 'tests', '__tests__', 'node_modules', '.v
 
 export function shippedBuiltins(extensionsDir: string): string[] {
 	return readdirSync(extensionsDir)
-		.filter(name => existsSync(join(extensionsDir, name, 'package.json')) && !skippedBuiltins.includes(name))
+		.filter(name => existsSync(join(extensionsDir, name, 'package.json')) && allowedBuiltins.includes(name))
 		.map(name => join(extensionsDir, name))
 		.sort();
 }
@@ -34,19 +34,11 @@ export function packageDirs(extension: string) {
 }
 
 /**
- * The port's built-ins (port/notes.md "Built-in extensions"): its own in port/extensions, then port/product.json
- * `portBuiltInExtensions` fetched for `target` (VS Code's target platform name, darwin-arm64) into native/target.
+ * Lite RSCode ships no port/fetched built-in extensions by default (port/product.json
+ * `portBuiltInExtensions` is empty); optional extensions come from Open VSX.
  */
-export function portBuiltins(target: string): string[] {
-	const root = join(import.meta.dir, '../..');
-	const fetched = join(root, `native/target/builtInExtensions-${target}`);
-	// Through bash: Windows runs no script by its shebang.
-	const fetch = Bun.spawnSync(['bash', join(root, 'port/tools/fetch-builtin-extensions'), fetched, target], { stdout: 'inherit', stderr: 'inherit' });
-	if (!fetch.success) {
-		throw new Error(`port/tools/fetch-builtin-extensions exited ${fetch.exitCode}`);
-	}
-	const names: string[] = JSON.parse(readFileSync(join(root, 'port/product.json'), 'utf8')).portBuiltInExtensions.map((extension: { name: string }) => extension.name);
-	return [...shippedBuiltins(join(root, 'port/extensions')), ...names.map(name => join(fetched, name))];
+export function portBuiltins(_target: string): string[] {
+	return [];
 }
 
 /** Package folders (real paths) each built-in extension and each of its packageDirs resolves through its dependencies, the inert ones left out. */

@@ -20,24 +20,27 @@ impl ScannedExtension {
     }
 }
 
-/// Built-in extension folders the port does not ship: sign-in, AI, and Microsoft tunnels (port/notes.md).
-pub const REMOVED_BUILTINS: [&str; 5] = ["copilot", "github-authentication", "microsoft-authentication", "prompt-basics", "tunnel-forwarding"];
-/// Upstream's product leaves these out too (build/lib/extensions.ts excludedExtensions); api-tests load theirs as development extensions.
-const TEST_BUILTINS: [&str; 4] = ["vscode-api-tests", "vscode-colorize-tests", "vscode-colorize-perf-tests", "vscode-test-resolver"];
+/// The strict allowlist of built-in extension folders Lite RSCode ships: Git, Markdown, JSON/JSONC,
+/// JavaScript/TypeScript, HTML/CSS/Emmet, essential themes/icons, and the small workbench helpers those
+/// need (configuration editing, merge conflicts, search results, npm task detection). Everything else
+/// upstream bundles — Copilot, Microsoft/GitHub authentication, tunnels, other language servers,
+/// debuggers, notebooks, language packs — is available from Open VSX instead of shipping by default.
+/// `port/tools/shipped-files.ts` reads this list from the source so packaging cannot drift.
+pub const ALLOWED_BUILTINS: [&str; 22] = ["configuration-editing", "css", "css-language-features", "emmet", "git", "git-base", "html", "html-language-features", "javascript", "json", "json-language-features", "markdown-basics", "markdown-language-features", "markdown-math", "merge-conflict", "npm", "search-result", "theme-defaults", "theme-modern-icons", "theme-seti", "typescript-basics", "typescript-language-features"];
 
-/// Scans every direct child folder of `dir` that holds a package.json, except `REMOVED_BUILTINS` and `TEST_BUILTINS`.
+/// Scans the allowlisted direct child folders of `dir` that hold a package.json.
 pub fn scan_builtin_extensions(dir: &Path) -> anyhow::Result<Vec<ScannedExtension>> {
     let mut folders: Vec<PathBuf> = std::fs::read_dir(dir)?
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
         .filter(|path| path.join("package.json").is_file())
-        .filter(|path| !path.file_name().is_some_and(|name| REMOVED_BUILTINS.iter().chain(&TEST_BUILTINS).any(|skipped| name == *skipped)))
+        .filter(|path| path.file_name().is_some_and(|name| ALLOWED_BUILTINS.iter().any(|allowed| name == *allowed)))
         .collect();
     folders.sort();
     folders.iter().map(|folder| scan_extension(folder, true)).collect()
 }
 
 /// extensionsScannerService.ts `scanDevSystemExtensions`: the named extensions (product.json `builtInExtensions` and
-/// `portBuiltInExtensions`) from `.build/builtInExtensions`, where port/tools/fetch-builtin-extensions puts them.
+/// `portBuiltInExtensions`) from `.build/builtInExtensions`. Lite RSCode ships none by default.
 pub fn scan_dev_system_extensions<'a>(app_root: &Path, names: impl IntoIterator<Item = &'a str>) -> anyhow::Result<Vec<ScannedExtension>> {
     let folders = names.into_iter().map(|name| app_root.join(".build/builtInExtensions").join(name)).filter(|folder| folder.join("package.json").is_file());
     folders.map(|folder| scan_extension(&folder, true)).collect()
@@ -133,8 +136,8 @@ mod tests {
     }
 
     #[test]
-    fn skips_removed_builtins() {
-        let dir = std::env::temp_dir().join(format!("scan-removed-{}", std::process::id()));
+    fn scans_only_allowlisted_builtins() {
+        let dir = std::env::temp_dir().join(format!("scan-allowlist-{}", std::process::id()));
         for name in ["copilot", "git", "vscode-api-tests"] {
             std::fs::create_dir_all(dir.join(name)).unwrap();
             std::fs::write(dir.join(name).join("package.json"), format!(r#"{{"name":"{name}","publisher":"vscode"}}"#)).unwrap();

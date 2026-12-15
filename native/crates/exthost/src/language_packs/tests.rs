@@ -30,7 +30,7 @@ fn packs_from_localizations_resolve_the_locale_and_its_prefix() {
     assert_eq!(packs["fr"]["extensions"][0]["extensionIdentifier"]["id"], "MS-CEINTL.vscode-language-pack-fr");
     assert_eq!(packs["fr"]["hash"].as_str().unwrap().len(), 32);
     assert_eq!(read_language_packs(&dir), packs, "written to languagepacks.json");
-    assert_eq!(resolve_nls(&dir, "fr-ca").language, "fr", "a region falls back to its language");
+    assert_eq!(resolve_nls(&dir, "fr-ca").language, "en", "English-only UI never resolves a language pack");
     assert_eq!(resolve_nls(&dir, "de").language, "en", "no pack for the locale");
     assert_eq!(resolve_nls(&dir, "en-gb").language, "en");
     assert_eq!(built_in_bundle_path(&dir, "vscode.git", "fr").unwrap(), dir.join("ms-ceintl.vscode-language-pack-fr/./translations/extensions/vscode.git.i18n.json"));
