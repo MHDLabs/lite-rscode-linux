@@ -1,7 +1,7 @@
-// The app folder of a packaged RSCode, the same on every OS (port/tools/package-linux, port/tools/package-app):
+// The app folder of the packaged Lite RSCode (port/tools/package-arch):
 // package.json, the extension host bundle, the upstream media the workbench reads,
 // the shipped built-in extensions (port/tools/shipped-files.ts, with port/patches/extensions-*.patch applied) with the
-// packages they and the host resolve, the licenses; and the update feed entries of port/notes.md "Update feed".
+// packages they and the host resolve, and the licenses.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -18,8 +18,14 @@ const root = join(import.meta.dir, '../..');
 export async function buildProduct() {
 	const prerelease = process.env.PRERELEASE === '1';
 	const version = (process.env.VERSION ?? JSON.parse(readFileSync(join(vscodeSrc, 'package.json'), 'utf8')).version) + (prerelease ? '-insider' : '');
+	const upstream = JSON.parse(readFileSync(join(vscodeSrc, 'product.json'), 'utf8'));
+	// Lite RSCode ships no Copilot/chat agent, tunnels, voice, remote server or Microsoft auth trust:
+	// upstream's product keys for them never reach the packaged product.json.
+	for (const key of ['agentsTelemetryAppName', 'builtInExtensionsEnabledWithAutoUpdates', 'defaultChatAgent', 'electronArtifactFeed', 'enableTelemetry', 'extensionsGallery', 'nodejsArtifactFeed', 'serverApplicationName', 'serverDataFolderName', 'serverGreeting', 'serverLicense', 'serverLicensePrompt', 'serverLicenseUrl', 'sessionsWindowAllowedExtensions', 'sharedDataFolderName', 'trustedExtensionAuthAccess', 'tunnelApplicationName', 'voiceWsUrl', 'webviewContentExternalBaseUrlTemplate']) {
+		delete upstream[key];
+	}
 	return {
-		...JSON.parse(readFileSync(join(vscodeSrc, 'product.json'), 'utf8')),
+		...upstream,
 		...JSON.parse(readFileSync(join(root, 'port/product.json'), 'utf8')),
 		version,
 		quality: prerelease ? 'insider' : 'stable',
@@ -218,7 +224,7 @@ async function crateNotices(crate: string) {
 // for is deleted.
 export async function rebuildNativeModule(file: string, app: string, copiedEntries: Map<string, string>, nodeGypArgs: string[]) {
 	const [entryId, , ...rest] = relative(join(app, 'node_modules/.pnpm'), file).split('/');
-	const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'rscode-native-')));
+	const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'lite-rscode-native-')));
 	const nodeModules = join(scratch, 'node_modules');
 	cpSync(join(copiedEntries.get(entryId)!, 'node_modules'), nodeModules, { recursive: true, dereference: true });
 	let packageDir = dirname(join(nodeModules, ...rest));
@@ -259,26 +265,6 @@ async function installNodeGyp() {
 export function displayVersion(product: { version: string; release: number }) {
 	const [numbers, quality] = product.version.split('-', 2);
 	return `${numbers}.${product.release}${quality ? `-${quality}` : ''}`;
-}
-
-// The update archive's feed entries (port/notes.md "Update feed"), written next to `archive`: the archive goes on the
-// release tagged TAG (default v<display version>), the entries on the feeds the GitHub release channels read.
-export async function writeFeedEntries(archive: string, product: { version: string; release: number; commit: string; date: string; quality: string; updateUrl: string }, platform: string, arch: string) {
-	const dir = dirname(archive);
-	const prerelease = product.quality !== 'stable';
-	const sha256hash = new Bun.CryptoHasher('sha256').update(await Bun.file(archive).arrayBuffer()).digest('hex');
-	const tag = process.env.TAG ?? `v${displayVersion(product)}`;
-	// productVersion stays semver: builds from before `release` parse it as one and ignore the field.
-	const entry = { version: product.commit, productVersion: product.version, release: product.release, timestamp: Date.parse(product.date), url: `${product.updateUrl}/download/${tag}/${basename(archive)}`, sha256hash, prerelease };
-	const latestFeed = `${platform}-${arch}.json`;
-	const preReleaseFeed = `${platform}-${arch}-prerelease.json`;
-	const feeds = prerelease ? [preReleaseFeed] : [latestFeed, preReleaseFeed];
-	// A pre-release leaves no stable entry of an earlier run behind.
-	rmSync(join(dir, latestFeed), { force: true });
-	for (const feed of feeds) {
-		writeFileSync(join(dir, feed), JSON.stringify(entry, null, '\t'));
-	}
-	console.log(`update: ${archive} (${sha256hash}), ${feeds.join(', ')} for ${prerelease ? 'a pre-release' : 'a release'} tagged ${tag}`);
 }
 
 // Copies the packages `names` resolved from `source` and their dependencies, transitively, as real folders under

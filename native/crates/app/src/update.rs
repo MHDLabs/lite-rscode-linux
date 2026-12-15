@@ -1,9 +1,7 @@
-//! platform/update (update.ts, abstractUpdateService.ts, updateService.darwin.ts) for the port's macOS app: the feed
-//! at product.json `updateUrl` names the newest build, which is downloaded in the background, verified and installed
-//! by a helper after the app quits. On Linux (updateService.linux.ts) and from the Windows archive a found build
-//! waits in AvailableForDownload and Download opens its link in the browser. A Windows user setup install
-//! (updateService.win32.ts) downloads the setup, and Restart to Update runs it. The feed format is in port/notes.md
-//! ("Update feed").
+//! Updates: Lite RSCode is an Arch Linux package, so there is no self-updater and no background update check.
+//! New versions arrive as Arch packages from MHDLabs GitHub Releases and are installed with pacman; the update
+//! service below is therefore permanently disabled (`Config::current` always fails) and only its state types
+//! remain for the workbench's update UI, which reports updates as disabled.
 
 pub mod install;
 pub mod unattended_restart;
@@ -83,7 +81,7 @@ pub struct Update {
 }
 
 /// The running build: product.json's `version` and `release` (0 on a build from before releases), and `commit` and
-/// `date`, which package-app writes (the commit only marks a built app, as upstream's; builds of one commit with other
+/// `date`, which package-arch writes (the commit only marks a built app, as upstream's; builds of one commit with other
 /// versions are updates).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Build {
@@ -178,18 +176,8 @@ struct Config {
 
 impl Config {
     fn current() -> Result<Config, DisablementReason> {
-        let bundle = install::running_bundle().ok_or(DisablementReason::NotBuilt)?;
-        let update_url = crate::product::get("updateUrl").as_str().filter(|url| !url.is_empty()).ok_or(DisablementReason::MissingConfiguration)?;
-        let build = Build::current().ok_or(DisablementReason::MissingConfiguration)?;
-        let platform = exthost::stores::CURRENT_TARGET_PLATFORM;
-        // win32UpdateType.ts: the setup build's product.json names its `target`, the archive's none.
-        if cfg!(windows) && crate::product::get("target").as_str() == Some("user") {
-            let quality = crate::product::quality().unwrap_or_default();
-            // updateService.win32.ts `cachePath`.
-            let staging = std::env::temp_dir().join(format!("{}-{quality}-user-{platform}", crate::product::get("applicationName").as_str().unwrap_or_default()));
-            return Ok(Config { update_url: update_url.to_owned(), build, bundle, staging, platform: format!("{platform}-user"), in_place: true });
-        }
-        Ok(Config { update_url: update_url.to_owned(), build, bundle, staging: install::shipit_dir().join("update"), platform: platform.to_owned(), in_place: cfg!(target_os = "macos") })
+        // No self-updater: Arch packages via pacman are the only update path.
+        Err(DisablementReason::MissingConfiguration)
     }
 }
 

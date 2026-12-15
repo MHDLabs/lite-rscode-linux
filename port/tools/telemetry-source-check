@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
-// Telemetry source search (milestone 19): no telemetry or experimentation endpoint string in what a RSCode
+// Telemetry source search: no telemetry or experimentation endpoint string in what a Lite RSCode
 // build loads: the release binary, the extension host bundle, and the built-in extensions with the packages they
-// resolve (port/tools/shipped-files.ts). Run on the Studio after a release build and port/tools/build-exthost:
-//   port/tools/studio 'port/tools/telemetry-source-check'   (env VSCODE_GPUI_EXTENSIONS, default the reference's extensions)
+// resolve (port/tools/shipped-files.ts). Run after a release build and port/tools/build-exthost:
+//   port/tools/telemetry-source-check   (env VSCODE_GPUI_EXTENSIONS, default upstream/extensions;
+//   a missing binary or bundle is reported and skipped, so the built-ins can be scanned before a build)
 // SELF_TEST=1 also scans the inert packages, which hold the endpoints, to show the search finds them.
 // Exits 1 and lists each file and endpoint when one is found.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inertPackages, portBuiltins, runtimeFiles, shippedBuiltins, shippedPackages } from './shipped-files.ts';
 
@@ -14,10 +15,14 @@ import { inertPackages, portBuiltins, runtimeFiles, shippedBuiltins, shippedPack
 // binary) is off through DO_NOT_TRACK, set by native/crates/exthost/src/lib.rs.
 const endpoints = /[a-z0-9.-]*events\.data\.microsoft\.com|vortex\.data\.microsoft\.com|dc\.services\.visualstudio\.com|dc\.applicationinsights\.[a-z.]+|[a-z0-9.-]*applicationinsights\.azure\.com|js\.monitor\.azure\.com|collector\.azure\.cn|[a-z0-9.-]*exp-tas\.com|copilot-telemetry\.githubusercontent\.com|IngestionEndpoint=[^;"']+/g;
 
-const extensionsDir = process.env.VSCODE_GPUI_EXTENSIONS ?? join(process.env.HOME!, 'Developer/vscode-ref-1.150.0/extensions');
+const extensionsDir = process.env.VSCODE_GPUI_EXTENSIONS ?? 'upstream/extensions';
 const builtins = [...shippedBuiltins(extensionsDir), ...portBuiltins(`${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`)];
 const packages = shippedPackages(builtins);
-const files = ['native/target/release/rscode', 'out-exthost/bootstrap-exthost.js', ...[...builtins, ...packages].flatMap(runtimeFiles)];
+const topLevel = ['native/target/release/lite-rscode', 'out-exthost/bootstrap-exthost.js'];
+for (const file of topLevel.filter(file => !existsSync(file))) {
+	console.log(`not scanned (missing, build first): ${file}`);
+}
+const files = [...topLevel.filter(existsSync), ...[...builtins, ...packages].flatMap(runtimeFiles)];
 if (process.env.SELF_TEST) {
 	const { realpathSync, existsSync } = await import('node:fs');
 	for (const dir of builtins) {
