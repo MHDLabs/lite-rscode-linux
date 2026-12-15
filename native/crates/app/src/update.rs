@@ -146,7 +146,6 @@ pub fn fetch_feed(url: &str) -> anyhow::Result<(u16, Vec<u8>)> {
 
 /// What a check needs: product.json `updateUrl`, the running build and its bundle.
 #[derive(Clone)]
-#[cfg_attr(not(test), expect(dead_code, reason = "the self-updater is disabled; only tests construct a Config"))]
 struct Config {
     update_url: String,
     build: Build,
