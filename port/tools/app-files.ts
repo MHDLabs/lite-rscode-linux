@@ -21,7 +21,7 @@ export async function buildProduct() {
 	const upstream = JSON.parse(readFileSync(join(vscodeSrc, 'product.json'), 'utf8'));
 	// Lite RSCode ships no Copilot/chat agent, tunnels, voice, remote server or Microsoft auth trust:
 	// upstream's product keys for them never reach the packaged product.json.
-	for (const key of ['agentsTelemetryAppName', 'builtInExtensionsEnabledWithAutoUpdates', 'defaultChatAgent', 'electronArtifactFeed', 'enableTelemetry', 'extensionsGallery', 'nodejsArtifactFeed', 'serverApplicationName', 'serverDataFolderName', 'serverGreeting', 'serverLicense', 'serverLicensePrompt', 'serverLicenseUrl', 'sessionsWindowAllowedExtensions', 'sharedDataFolderName', 'trustedExtensionAuthAccess', 'tunnelApplicationName', 'voiceWsUrl', 'webviewContentExternalBaseUrlTemplate']) {
+	for (const key of ['agentsTelemetryAppName', 'builtInExtensionsEnabledWithAutoUpdates', 'defaultChatAgent', 'electronArtifactFeed', 'enableTelemetry', 'extensionsGallery', 'nodejsArtifactFeed', 'serverApplicationName', 'serverDataFolderName', 'serverGreeting', 'serverLicense', 'serverLicensePrompt', 'serverLicenseUrl', 'sessionsWindowAllowedExtensions', 'sharedDataFolderName', 'trustedExtensionAuthAccess', 'tunnelApplicationName', 'voiceWsUrl']) {
 		delete upstream[key];
 	}
 	return {
@@ -271,16 +271,13 @@ export function displayVersion(product: { version: string; release: number }) {
 // `root`, laid out as npm's hoisted node_modules: a package goes to `root`'s node_modules unless the walk up from its
 // dependent meets another copy of its name first, then into the dependent's own node_modules. Returns name -> path.
 export function copyHoisted(source: string, names: string[], root: string, filter: (source: string) => boolean = () => true) {
-	// Reserve the root slots before following dependencies, regardless of manifest order.
-	const direct = new Map(names.map(name => [name, resolvePackage(name, source)]));
 	const placed = new Map<string, string>();
 	const place = (name: string, from: string, dependent: string) => {
-		const found = dependent === root ? direct.get(name) : resolvePackage(name, from);
+		const found = resolvePackage(name, from);
 		if (!found) {
 			return undefined;
 		}
-		const rootPackage = direct.get(name);
-		let target = join(rootPackage !== undefined && rootPackage !== found ? dependent : root, 'node_modules', name);
+		let target = join(root, 'node_modules', name);
 		for (let dir = dependent; ; dir = dirname(dir)) {
 			const holder = placed.get(join(dir, 'node_modules', name));
 			if (holder === found) {

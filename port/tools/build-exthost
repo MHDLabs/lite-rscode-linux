@@ -24,7 +24,7 @@ const { release: _release, ...portProduct } = readJson('port/product.json');
 const upstreamProduct = readJson(join(vscodeSrc, 'product.json'));
 // Lite RSCode ships no Copilot/chat agent, tunnels, voice, remote server or Microsoft auth trust
 // (same strip list as port/tools/app-files.ts buildProduct).
-for (const key of ['agentsTelemetryAppName', 'builtInExtensionsEnabledWithAutoUpdates', 'defaultChatAgent', 'electronArtifactFeed', 'enableTelemetry', 'extensionsGallery', 'nodejsArtifactFeed', 'serverApplicationName', 'serverDataFolderName', 'serverGreeting', 'serverLicense', 'serverLicensePrompt', 'serverLicenseUrl', 'sessionsWindowAllowedExtensions', 'sharedDataFolderName', 'trustedExtensionAuthAccess', 'tunnelApplicationName', 'voiceWsUrl', 'webviewContentExternalBaseUrlTemplate']) {
+for (const key of ['agentsTelemetryAppName', 'builtInExtensionsEnabledWithAutoUpdates', 'defaultChatAgent', 'electronArtifactFeed', 'enableTelemetry', 'extensionsGallery', 'nodejsArtifactFeed', 'serverApplicationName', 'serverDataFolderName', 'serverGreeting', 'serverLicense', 'serverLicensePrompt', 'serverLicenseUrl', 'sessionsWindowAllowedExtensions', 'sharedDataFolderName', 'trustedExtensionAuthAccess', 'tunnelApplicationName', 'voiceWsUrl']) {
 	delete upstreamProduct[key];
 }
 const product = { ...upstreamProduct, ...portProduct };

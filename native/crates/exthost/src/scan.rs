@@ -26,7 +26,7 @@ impl ScannedExtension {
 /// upstream bundles — Copilot, Microsoft/GitHub authentication, tunnels, other language servers,
 /// debuggers, notebooks, language packs — is available from Open VSX instead of shipping by default.
 /// `port/tools/shipped-files.ts` reads this list from the source so packaging cannot drift.
-pub const ALLOWED_BUILTINS: [&str; 22] = ["configuration-editing", "css", "css-language-features", "emmet", "git", "git-base", "html", "html-language-features", "javascript", "json", "json-language-features", "markdown-basics", "markdown-language-features", "markdown-math", "merge-conflict", "npm", "search-result", "theme-defaults", "theme-modern-icons", "theme-seti", "typescript-basics", "typescript-language-features"];
+pub const ALLOWED_BUILTINS: [&str; 23] = ["configuration-editing", "css", "css-language-features", "emmet", "git", "git-base", "html", "html-language-features", "javascript", "json", "json-language-features", "markdown-basics", "markdown-language-features", "markdown-math", "merge-conflict", "npm", "search-result", "simple-browser", "theme-defaults", "theme-modern-icons", "theme-seti", "typescript-basics", "typescript-language-features"];
 
 /// Scans the allowlisted direct child folders of `dir` that hold a package.json.
 pub fn scan_builtin_extensions(dir: &Path) -> anyhow::Result<Vec<ScannedExtension>> {

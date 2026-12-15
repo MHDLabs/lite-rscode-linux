@@ -30,7 +30,7 @@ pub fn load(root: &Path, bundled: bool) {
     // Lite RSCode ships no Copilot/chat agent, tunnels, voice, remote server or Microsoft auth trust:
     // upstream's product keys for them never reach the running product (same list as app-files.ts).
     if let Some(object) = product.as_object_mut() {
-        for key in ["agentsTelemetryAppName", "builtInExtensionsEnabledWithAutoUpdates", "defaultChatAgent", "electronArtifactFeed", "enableTelemetry", "extensionsGallery", "nodejsArtifactFeed", "serverApplicationName", "serverDataFolderName", "serverGreeting", "serverLicense", "serverLicensePrompt", "serverLicenseUrl", "sessionsWindowAllowedExtensions", "sharedDataFolderName", "trustedExtensionAuthAccess", "tunnelApplicationName", "voiceWsUrl", "webviewContentExternalBaseUrlTemplate"] {
+        for key in ["agentsTelemetryAppName", "builtInExtensionsEnabledWithAutoUpdates", "defaultChatAgent", "electronArtifactFeed", "enableTelemetry", "extensionsGallery", "nodejsArtifactFeed", "serverApplicationName", "serverDataFolderName", "serverGreeting", "serverLicense", "serverLicensePrompt", "serverLicenseUrl", "sessionsWindowAllowedExtensions", "sharedDataFolderName", "trustedExtensionAuthAccess", "tunnelApplicationName", "voiceWsUrl"] {
             object.remove(key);
         }
     }
