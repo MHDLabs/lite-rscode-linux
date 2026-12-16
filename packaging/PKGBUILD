@@ -17,7 +17,7 @@ depends=('glibc' 'gcc-libs' 'mesa' 'libglvnd' 'wayland' 'libxkbcommon' 'libxkbco
          'sqlite' 'zstd' 'curl' 'krb5' 'libxkbfile')
 optdepends=('git: Git extension' 'gnome-keyring: Secret Service secrets'
             'xdg-utils: open links and files')
-makedepends=('git' 'rust' 'bun' 'nodejs' 'zig' 'cmake' 'python' 'jq' 'file' 'binutils' 'pkgconf' 'clang' 'gtk3' 'webkit2gtk-4.1' 'openssl' 'sqlite' 'fontconfig' 'freetype2' 'wayland' 'libx11' 'libxcb' 'libxkbcommon-x11' 'zstd' 'krb5' 'libxkbfile' 'patch')
+makedepends=('git' 'rust' 'bun' 'nodejs' 'npm' 'zig' 'cmake' 'python' 'jq' 'file' 'binutils' 'pkgconf' 'clang' 'gtk3' 'webkit2gtk-4.1' 'openssl' 'sqlite' 'fontconfig' 'freetype2' 'wayland' 'libx11' 'libxcb' 'libxkbcommon-x11' 'zstd' 'krb5' 'libxkbfile' 'patch')
 options=('!debug' '!lto')
 source=("$pkgname::git+$url.git")
 sha256sums=('SKIP')
@@ -35,6 +35,11 @@ build() {
   cd "$pkgname"
   # Generic x86_64 only: no target-cpu=native, no AVX/AVX2 requirement.
   export RUSTFLAGS='-C target-cpu=x86-64'
+  # GitHub's 16 GB runner cannot link fat LTO (upstream adds 16 GB swap; a container job cannot).
+  # Thin LTO + no debug info keeps the link in RAM; package-arch strips debug sections anyway.
+  export CARGO_PROFILE_RELEASE_LTO=thin
+  export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+  export CARGO_PROFILE_RELEASE_DEBUG=false
   bun port/tools/build-exthost
   (cd native && cargo build --release --locked -p app)
 }
