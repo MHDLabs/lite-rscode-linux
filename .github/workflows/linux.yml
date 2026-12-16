@@ -43,7 +43,7 @@ jobs:
         run: |
           pkg=$(ls packaging/lite-rscode-*-x86_64.pkg.tar.zst)
           version=$(basename "$pkg" | sed -E 's/^lite-rscode-(.+)-[0-9]+-x86_64\.pkg\.tar\.zst$/\1/')
-          gh release create "v$version" "$pkg" --target "$GITHUB_SHA" --title "Lite RSCode $version" --notes "Lite RSCode $version — Arch Linux x86_64 package.
+          gh release create "v$version" "$pkg" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Lite RSCode $version" --notes "Lite RSCode $version — Arch Linux x86_64 package.
 
           - VS Code-like editor, English-only UI, extensions from Open VSX, in-editor browser (Simple Browser/WebKitGTK) preserved.
           - OpenGL/OpenGL ES rendering via EGL, no Vulkan. No application telemetry, no self-updater.
