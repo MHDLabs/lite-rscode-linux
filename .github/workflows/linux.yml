@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   package:
@@ -19,7 +19,7 @@ jobs:
       - name: Install build dependencies
         run: |
           pacman -Syu --noconfirm
-          pacman -S --noconfirm git rust bun nodejs-lts-krypton npm zig cmake python jq file binutils pkgconf clang patch gtk3 webkit2gtk-4.1 mesa libglvnd wayland libxkbcommon libxkbcommon-x11 libx11 libxcb fontconfig freetype2 dbus libsecret ripgrep namcap openssl sqlite zstd curl krb5 libxkbfile
+          pacman -S --noconfirm git rust bun nodejs-lts-krypton npm zig cmake python jq file binutils pkgconf clang patch gtk3 webkit2gtk-4.1 mesa libglvnd wayland libxkbcommon libxkbcommon-x11 libx11 libxcb fontconfig freetype2 dbus libsecret ripgrep namcap openssl sqlite zstd curl krb5 libxkbfile github-cli
       - name: Build the package
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -37,3 +37,18 @@ jobs:
           name: lite-rscode-arch-x86_64
           path: packaging/lite-rscode-*-x86_64.pkg.tar.zst
           if-no-files-found: error
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pkg=$(ls packaging/lite-rscode-*-x86_64.pkg.tar.zst)
+          version=$(basename "$pkg" | sed -E 's/^lite-rscode-(.+)-[0-9]+-x86_64\.pkg\.tar\.zst$/\1/')
+          gh release create "v$version" "$pkg" --target "$GITHUB_SHA" --title "Lite RSCode $version" --notes "Lite RSCode $version — Arch Linux x86_64 package.
+
+          - VS Code-like editor, English-only UI, extensions from Open VSX, in-editor browser (Simple Browser/WebKitGTK) preserved.
+          - OpenGL/OpenGL ES rendering via EGL, no Vulkan. No application telemetry, no self-updater.
+          - Install: sudo pacman -U lite-rscode-$version-1-x86_64.pkg.tar.zst
+          - Built automatically in GitHub Actions.
+          - Not yet verified: GTS 250/G92 compatibility, live Open VSX install flow, in-editor browser runtime on real hardware.
+
+          بستهٔ Arch Linux x86_64 لایت آراس‌کد $version؛ رابط کاربری انگلیسی، افزونه‌ها از Open VSX، مرورگر داخلی حفظ شده، رندر OpenGL/GLES بدون Vulkan و بدون تله‌متری. نصب با pacman -U. سازگاری GTS 250 و اجرای مرورگر داخلی روی سخت‌افزار واقعی هنوز تأیید نشده است."
