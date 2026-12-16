@@ -19,7 +19,7 @@ jobs:
       - name: Install build dependencies
         run: |
           pacman -Syu --noconfirm
-          pacman -S --noconfirm git rust bun nodejs zig cmake python jq file binutils pkgconf clang patch gtk3 webkit2gtk-4.1 mesa libglvnd wayland libxkbcommon libxkbcommon-x11 libx11 libxcb fontconfig freetype2 dbus libsecret ripgrep namcap openssl sqlite zstd curl krb5 libxkbfile
+          pacman -S --noconfirm git rust bun nodejs npm zig cmake python jq file binutils pkgconf clang patch gtk3 webkit2gtk-4.1 mesa libglvnd wayland libxkbcommon libxkbcommon-x11 libx11 libxcb fontconfig freetype2 dbus libsecret ripgrep namcap openssl sqlite zstd curl krb5 libxkbfile
       - name: Build the package
         run: |
           useradd -m builder
