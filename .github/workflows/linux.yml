@@ -21,6 +21,8 @@ jobs:
           pacman -Syu --noconfirm
           pacman -S --noconfirm git rust bun nodejs-lts-krypton npm zig cmake python jq file binutils pkgconf clang patch gtk3 webkit2gtk-4.1 mesa libglvnd wayland libxkbcommon libxkbcommon-x11 libx11 libxcb fontconfig freetype2 dbus libsecret ripgrep namcap openssl sqlite zstd curl krb5 libxkbfile
       - name: Build the package
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           useradd -m builder
           chown -R builder:builder .
