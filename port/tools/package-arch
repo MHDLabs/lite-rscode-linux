@@ -9,7 +9,7 @@
 // No tarball, AppImage or update feed: pacman installs the package makepkg builds from packaging/PKGBUILD.
 // Run on Arch Linux x86_64 after `cargo build --release -p app` and port/tools/build-exthost:
 //   OUT=<pkgdir> port/tools/package-arch    env VSCODE_GPUI_EXTENSIONS, CARGO_TARGET_DIR, VERSION as app-files.
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { buildProduct, copyAppFiles, rebuildNativeModule } from './app-files.ts';
 import { vscodeSrc } from './vscode-src.ts';
@@ -49,29 +49,52 @@ const copiedEntries = await copyAppFiles(app, extensionsDir, 'linux', 'x64');
 
 // Every native binary must be an x86-64 ELF: a .node of another system or arch is rebuilt from its source,
 // any other binary fails the package. libvulkan must never appear: the renderer is OpenGL/GLES only.
+// Inspect binaries in-process, never via external `file`/`readelf`/`find`/`du`: package() runs under
+// fakeroot, where spawning those tools failed (Bun ShellError exit 159, empty output) in Arch run #5.
+const MACHINES = { 3: 'x86', 40: 'ARM', 62: 'x86-64', 183: 'aarch64', 243: 'riscv' };
+function nativeType(file) {
+	const head = readFileSync(file).subarray(0, 20);
+	if (head.length >= 20 && head[0] === 0x7f && head.toString('latin1', 1, 4) === 'ELF') {
+		const machine = head[5] === 2 ? head.readUInt16BE(18) : head.readUInt16LE(18);
+		return { kind: 'ELF', machine, label: `ELF ${MACHINES[machine] ?? `machine ${machine}`}` };
+	}
+	const magic = head.length >= 4 ? head.readUInt32BE(0) : 0;
+	if ([0xfeedface, 0xcefaedfe, 0xfeedfacf, 0xcffaedfe, 0xcafebabe, 0xbebafeca].includes(magic)) {
+		return { kind: 'Mach-O', machine: null, label: 'Mach-O' };
+	}
+	return null;
+}
+function* walk(dir) {
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) yield* walk(path);
+		else if (entry.isFile()) yield path;
+	}
+}
 const wrong = [];
-for (const file of (await Bun.$`find ${out} -type f ${['(', '-name', '*.node', '-o', '-name', '*.so', '-o', '-name', '*.dylib', '-o', '-perm', '-u+x', ')']}`.text()).split('\n').filter(Boolean)) {
-	const type = (await Bun.$`file -b ${file}`.text()).trim();
-	const native = type.startsWith('ELF') || type.startsWith('Mach-O');
-	if (!native || (type.startsWith('ELF') && type.includes('x86-64'))) {
-		if (type.startsWith('ELF')) {
-			const needed = await Bun.$`readelf -d ${file}`.text().catch(() => '');
-			if (needed.includes('libvulkan')) {
-				wrong.push(`${relative(out, file)} (links libvulkan)`);
-			}
+let totalBytes = 0;
+for (const file of walk(out)) {
+	totalBytes += statSync(file).size;
+	const candidate = /\.(node|dylib)$|\.so(\.|$)/.test(file) || (statSync(file).mode & 0o100) !== 0;
+	if (!candidate) continue;
+	let type = nativeType(file);
+	if (!type || (type.kind === 'ELF' && type.machine === 62)) {
+		if (type?.kind === 'ELF' && readFileSync(file).includes('libvulkan.so')) {
+			wrong.push(`${relative(out, file)} (links libvulkan)`);
 		}
 		continue;
 	}
 	if (file.endsWith('.node')) {
 		await rebuildNativeModule(file, app, copiedEntries, []);
-		if (!existsSync(file) || (await Bun.$`file -b ${file}`.text()).includes('x86-64')) {
+		type = existsSync(file) ? nativeType(file) : null;
+		if (!type || (type.kind === 'ELF' && type.machine === 62)) {
 			continue;
 		}
 	}
-	wrong.push(`${relative(out, file)} (${type.split(',').slice(0, 2).join(',')})`);
+	wrong.push(`${relative(out, file)} (${type.label})`);
 }
 if (wrong.length) {
 	throw new Error(`not an Arch x86_64 binary: ${wrong.join(', ')}`);
 }
-const size = (await Bun.$`du -sh ${out}`.text()).split('\t')[0];
+const size = `${(totalBytes / 1024 / 1024).toFixed(1)}M`;
 console.log(`${out}: ${size} (Lite RSCode ${product.version}.${product.release}, Arch x86_64 package tree)`);
